@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MBB Admin</title>
+  <style>
+    body { font-family: system-ui, Arial; background:#FDF6F0; padding:20px; color:#000; }
+    h1 { margin:0 0 12px; }
+    .card{ background:#fff; border-radius:16px; padding:16px; margin:14px 0; border:1px solid #eee; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; }
+    input{ padding:10px; border-radius:10px; border:1px solid #E6C9B6; min-width: 320px; }
+    button{ padding:10px 14px; border-radius:10px; border:0; background:#C49B75; color:#fff; cursor:pointer; }
+    button.secondary{ background:#000; }
+    table{ width:100%; border-collapse:collapse; font-size:14px; }
+    th, td{ border-bottom:1px solid #eee; padding:10px; text-align:left; vertical-align:top; }
+    .muted{ opacity:.75; }
+  </style>
+</head>
+<body>
+  <h1>MBB Admin Hub</h1>
+  <div class="card">
+    <div class="row">
+      <input id="scriptUrl" placeholder="Paste Apps Script Web App URL" />
+      <input id="secret" placeholder="Secret" />
+      <button onclick="loadAll()">Load</button>
+    </div>
+    <p class="muted" style="margin-top:10px;">
+      You must be signed into an allowed Google account in this browser (manorbeautybloc / capcity53).
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Bookings Queue</h2>
+    <div id="bookings"></div>
+  </div>
+
+  <div class="card">
+    <h2>Stylist Prospects</h2>
+    <div id="prospects"></div>
+  </div>
+
+  <script>
+    async function fetchGet(path){
+      const base = document.getElementById('scriptUrl').value.trim();
+      const secret = document.getElementById('secret').value.trim();
+      const u = new URL(base);
+      u.searchParams.set('path', path);
+      u.searchParams.set('secret', secret);
+      const r = await fetch(u.toString(), { method: 'GET', credentials: 'include' });
+      return await r.json();
+    }
+
+    function table(rows, cols){
+      if(!rows || !rows.length) return '<div class="muted">No records.</div>';
+      const head = cols.map(c=>`<th>${c}</th>`).join('');
+      const body = rows.slice().reverse().slice(0,100).map(r => {
+        return `<tr>${cols.map(c=>`<td>${(r[c]??'')}</td>`).join('')}</tr>`;
+      }).join('');
+      return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function loadAll(){
+      const b = await fetchGet('bookings');
+      document.getElementById('bookings').innerHTML = table(b.rows, [
+        'createdAt','status','clientName','email','phone','serviceName','addons','estimateTotal','preferredDate','preferredTime'
+      ]);
+
+      const p = await fetchGet('prospects');
+      document.getElementById('prospects').innerHTML = table(p.rows, [
+        'createdAt','status','name','email','phone','specialty','instagram','yearsExperience','licenseStatus'
+      ]);
+    }
+  </script>
+</body>
+</html>
